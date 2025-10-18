@@ -119,12 +119,12 @@ h2,h3{color:#333;}
     <?php if(count($recent_customers)==0): ?><p>No recent customers.</p>
     <?php else: ?>
     <table>
-        <tr><th>Name</th><th>Email</th><th>Contact</th><th>Service Type</th></tr>
+        <tr><th>Name</th><th>Email</th><th>phone</th><th>Service Type</th></tr>
         <?php foreach($recent_customers as $c): ?>
         <tr>
             <td><?php echo htmlspecialchars($c['customer_name']); ?></td>
-            <td><?php echo htmlspecialchars($c['email']); ?></td>
-            <td><?php echo htmlspecialchars($c['contact']); ?></td>
+            <td><?php echo htmlspecialchars($c['customer_email']); ?></td>
+            <td><?php echo htmlspecialchars($c['customer_phone']); ?></td>
             <td><?php echo htmlspecialchars($c['service_type']); ?></td>
         </tr>
         <?php endforeach; ?>

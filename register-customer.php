@@ -1,36 +1,34 @@
 <?php
 session_start();
-include 'db.php';
+require_once "db.php";
 
-// Check if client is logged in
-if(!isset($_SESSION['client_id'])){
+// Only accessible by logged-in corporate client
+if (!isset($_SESSION['client_id'])) {
     header("Location: login.php");
     exit();
 }
 
-$client_id = $_SESSION['client_id'];
-$msg = "";
+// Fetch corporate clients for the dropdown
+$clients_result = $conn->query("SELECT id, company_name FROM clients");
 
-// Handle form submission
-if($_SERVER['REQUEST_METHOD'] === 'POST'){
-    $name = trim($_POST['customer_name']);
-    $email = trim($_POST['email']);
-    $contact = trim($_POST['contact']);
-    $address = trim($_POST['address']);
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $client_id = $_POST['client_id']; // Selected service provider
+    $name = $_POST['customer_name'];
+    $email = $_POST['customer_email'];
+    $phone = $_POST['customer_phone'];
+    $address = $_POST['customer_address'];
+    $category = $_POST['category'];
     $service_type = $_POST['service_type'];
-    $password_plain = $_POST['password'];
+    $subscription_plan = $_POST['subscription_plan'];
+    $password = password_hash($_POST['password'], PASSWORD_DEFAULT);
 
-    // Hash the password
-    $password_hashed = password_hash($password_plain, PASSWORD_DEFAULT);
+    $stmt = $conn->prepare("INSERT INTO client_customers (client_id, customer_name, customer_email, customer_phone, address, category, service_type, subscription_plan, password) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    $stmt->bind_param("issssssss", $client_id, $name, $email, $phone, $address, $category, $service_type, $subscription_plan, $password);
 
-    // Insert customer into database
-    $stmt = $conn->prepare("INSERT INTO client_customers (client_id, customer_name, email, password, contact, address, service_type) VALUES (?, ?, ?, ?, ?, ?, ?)");
-    $stmt->bind_param("issssss", $client_id, $name, $email, $password_hashed, $contact, $address, $service_type);
-
-    if($stmt->execute()){
-        $msg = "✅ Customer registered successfully!";
+    if($stmt->execute()) {
+        $success = "Customer registered successfully!";
     } else {
-        $msg = "❌ Error: " . $stmt->error;
+        $error = "Failed to register customer: " . $stmt->error;
     }
 }
 ?>
@@ -38,48 +36,102 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Register Customer - Wina Portal</title>
-<style>
-    body { font-family: Arial, sans-serif; background:#f2f2f2; padding:20px; }
-    form { background:#fff; padding:20px; border-radius:5px; max-width:500px; margin:auto; }
-    input, select { width:100%; padding:10px; margin:5px 0 15px 0; border:1px solid #ccc; border-radius:4px; }
-    button { padding:10px 15px; background:#28a745; color:#fff; border:none; border-radius:4px; cursor:pointer; }
-    button:hover { background:#218838; }
-    p { font-weight:bold; }
-</style>
+    <meta charset="UTF-8">
+    <title>Register Customer</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
-<body>
+<body class="bg-light">
+<div class="container mt-5">
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">Register Customer</h4>
+        </div>
+        <div class="card-body">
+            <?php if(isset($success)) echo "<div class='alert alert-success'>$success</div>"; ?>
+            <?php if(isset($error)) echo "<div class='alert alert-danger'>$error</div>"; ?>
 
-<h2 style="text-align:center;">Register New Customer</h2>
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label">Service Provider (Choose Corporate Client)</label>
+                    <select name="client_id" class="form-select" required>
+                        <option value="" selected disabled>Select Service Provider</option>
+                        <?php while($row = $clients_result->fetch_assoc()): ?>
+                            <option value="<?= $row['id'] ?>"><?= htmlspecialchars($row['company_name']) ?></option>
+                        <?php endwhile; ?>
+                    </select>
+                </div>
 
-<?php if($msg) echo "<p style='text-align:center;'>$msg</p>"; ?>
+                <div class="mb-3">
+                    <label class="form-label">Customer Name</label>
+                    <input type="text" name="customer_name" class="form-control" required>
+                </div>
 
-<form method="POST" action="">
-    <label>Customer Name:</label>
-    <input type="text" name="customer_name" required>
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" name="customer_email" class="form-control" required>
+                </div>
 
-    <label>Email:</label>
-    <input type="email" name="email" required>
+                <div class="mb-3">
+                    <label class="form-label">Phone</label>
+                    <input type="text" name="customer_phone" class="form-control">
+                </div>
 
-    <label>Contact Number:</label>
-    <input type="text" name="contact" required>
+                <div class="mb-3">
+                    <label class="form-label">Address</label>
+                    <textarea name="customer_address" class="form-control" rows="2"></textarea>
+                </div>
 
-    <label>Address:</label>
-    <input type="text" name="address" required>
+                <div class="mb-3">
+                    <label class="form-label">Category</label>
+                    <select name="category" class="form-select" required>
+                        <option value="" selected disabled>Select Category</option>
+                        <option value="Office">Office</option>
+                        <option value="Hotel">Hotel</option>
+                        <option value="Restaurant">Restaurant</option>
+                        <option value="Home">Home</option>
+                        <option value="Industrial area">Industrial area</option>
+                        <option value="Beach">Beach</option>
+                    </select>
+                </div>
 
-    <label>Service Type:</label>
-    <select name="service_type" required>
-        <option value="Organic">Organic Waste</option>
-        <option value="Recyclable">Recyclable Waste</option>
-        <option value="Hazardous">Hazardous Waste</option>
-    </select>
+                <div class="mb-3">
+                    <label class="form-label">Service Type</label>
+                    <select name="service_type" class="form-select" required>
+                        <option value="" selected disabled>Select Service Type</option>
+                        <option value="Food waste">Food waste</option>
+                        <option value="Plastic waste">Plastic waste</option>
+                        <option value="Solid waste">Solid waste</option>
+                        <option value="Electronic waste">Electronic waste</option>
+                        <option value="Mixed waste">Mixed waste</option>
+                    </select>
+                </div>
 
-    <label>Temporary Password:</label>
-    <input type="text" name="password" required>
+                <div class="mb-3">
+                    <label class="form-label">Subscription Plan</label>
+                    <select name="subscription_plan" class="form-select" required>
+                        <option value="" selected disabled>Select Subscription Plan</option>
+                        <option value="Daily">Daily</option>
+                        <option value="Weekly">Weekly</option>
+                        <option value="Biweekly">Biweekly</option>
+                        <option value="Monthly">Monthly</option>
+                    </select>
+                </div>
 
-    <button type="submit">Register Customer</button>
-</form>
+                <div class="mb-3">
+                    <label class="form-label">Password (optional for customer login)</label>
+                    <input type="password" name="password" class="form-control">
+                </div>
 
+                <button type="submit" class="btn btn-primary w-100">Register Customer</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
+
+

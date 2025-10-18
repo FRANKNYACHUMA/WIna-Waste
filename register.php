@@ -39,9 +39,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
 
             $documents = [
-                "memorandum",
-                "board_resolution",
-                "business_license"
+                "Memorandum",
+                "Board_resolution",
+                "Business_license"
             ];
 
             foreach ($documents as $doc_field) {
@@ -126,13 +126,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         <p>Please upload the following documents (PDF, JPG, or PNG):</p>
 
         <label>Memorandum of Association:</label>
-        <input type="file" name="memorandum" required>
+        <input type="file" name="Memorandum" required>
 
         <label>Board Resolution:</label>
-        <input type="file" name="board_resolution" required>
+        <input type="file" name="Board_resolution" required>
 
         <label>Business License:</label>
-        <input type="file" name="business_license" required>
+        <input type="file" name="Business_license" required>
     </fieldset>
 
     <button type="submit">Register Company</button>
